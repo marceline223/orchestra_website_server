@@ -1,46 +1,43 @@
-import {Injectable, InternalServerErrorException} from '@nestjs/common';
-import {InjectRepository} from '@nestjs/typeorm';
-import {Repository} from 'typeorm';
-import {Member} from './member.entity';
+import { Injectable } from '@nestjs/common';
+import { InjectRepository } from '@nestjs/typeorm';
+import { Repository } from 'typeorm';
+import { Member } from './member.entity';
+import { BaseCrudService } from '../base/BaseCrudService';
+import { MemberInstrument } from './member_instrument.entity';
 
 @Injectable()
-export class MemberService {
+export class MemberService extends BaseCrudService<Member> {
   constructor(
     @InjectRepository(Member)
-    private memberRepository: Repository<Member>,
+    memberRepository: Repository<Member>,
+
+    @InjectRepository(MemberInstrument)
+    private readonly miRepository: Repository<MemberInstrument>,
   ) {
+    super(memberRepository, 'member');
   }
 
-  findAll(): Promise<Member[]> {
-    return this.memberRepository.find();
-  }
+  protected async beforeUpdate(
+    member: Member,
+    data: Partial<Member>,
+  ): Promise<void> {
+    if (!data.instruments) return;
 
-  async findMemberByInstrument(instrumentId: number): Promise<Member[]> {
-    return this.memberRepository
-      .createQueryBuilder('member')
-      .leftJoinAndSelect('member.instruments', 'mi')
-      .leftJoinAndSelect('mi.instrument', 'instrument')
-      .where('instrument.id = :instrumentId', {instrumentId})
-      .orderBy('mi.order', 'ASC')
-      .addOrderBy('member.lastName', 'ASC')
-      .addOrderBy('member.firstName', 'ASC')
-      .getMany();
-  }
+    // удаляем старые связи
+    await this.miRepository.delete({ memberId: member.id });
 
-  findOne(id: number): Promise<Member | null> {
-    return this.memberRepository.findOneBy({id});
-  }
+    // создаём новые
+    const links = data.instruments.map((i) =>
+      this.miRepository.create({
+        memberId: member.id,
+        instrumentId: i.instrumentId,
+        position: i.position,
+        order: i.order,
+      }),
+    );
 
-  remove(id: number): void {
-    this.findOne(id).then((member) => {
-      if (member) {
-        return this.memberRepository
-          .remove(member)
-          .catch((err) => {
-            throw new InternalServerErrorException(err.message);
-          });
-      }
-      return null;
-    });
+    await this.miRepository.save(links);
+
+    delete data.instruments;
   }
 }

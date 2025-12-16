@@ -1,10 +1,8 @@
-import { Column, Entity, OneToMany, PrimaryGeneratedColumn } from 'typeorm';
+import { Column, Entity } from 'typeorm';
+import { BaseEntity } from '../base/BaseEntity';
 
 @Entity('news')
-export class News {
-  @PrimaryGeneratedColumn()
-  id: number;
-
+export class News extends BaseEntity {
   @Column()
   title: string;
 

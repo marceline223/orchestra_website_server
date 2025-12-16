@@ -1,23 +1,11 @@
-import {Controller, Delete, Get, Param} from '@nestjs/common';
+import { Controller } from '@nestjs/common';
 import { NewsService } from './news.service';
-import {News} from "./news.entity";
+import { News } from './news.entity';
+import { BaseCrudController } from '../base/BaseCrudController';
 
 @Controller('news')
-export class NewsController {
-  constructor(private readonly newsService: NewsService) {}
-
-  @Get()
-  findAll(): Promise<News[]> {
-    return this.newsService.findAll();
-  }
-
-  @Get(':id')
-  findOne(@Param('id') id: number): Promise<News | null> {
-    return this.newsService.findOne(id);
-  }
-
-  @Delete(':id')
-  remove(@Param('id') id: number): void {
-    return this.newsService.remove(id);
+export class NewsController extends BaseCrudController<News> {
+  constructor(newsService: NewsService) {
+    super(newsService);
   }
 }

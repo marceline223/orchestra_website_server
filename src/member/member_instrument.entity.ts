@@ -10,11 +10,16 @@ export class MemberInstrument {
   @PrimaryColumn({ name: 'instrument_id' })
   instrumentId: number;
 
-  @ManyToOne(() => Member, member => member.instruments, { onDelete: 'CASCADE' })
+  @ManyToOne(() => Member, (member) => member.instruments, {
+    onDelete: 'CASCADE',
+  })
   @JoinColumn({ name: 'member_id' })
   member: Member;
 
-  @ManyToOne(() => Instrument, instrument => instrument.members, { eager: true, onDelete: 'CASCADE' })
+  @ManyToOne(() => Instrument, (instrument) => instrument.members, {
+    eager: false,
+    onDelete: 'CASCADE',
+  })
   @JoinColumn({ name: 'instrument_id' })
   instrument: Instrument;
 

@@ -1,11 +1,9 @@
-import { Column, Entity, OneToMany, PrimaryGeneratedColumn } from 'typeorm';
+import { Column, Entity, OneToMany } from 'typeorm';
+import { BaseEntity } from '../base/BaseEntity';
 import { MemberInstrument } from './member_instrument.entity';
 
 @Entity('member')
-export class Member {
-  @PrimaryGeneratedColumn()
-  id: number;
-
+export class Member extends BaseEntity {
   @Column({ name: 'last_name' })
   lastName: string;
 
@@ -18,7 +16,10 @@ export class Member {
   @Column()
   birthday: Date;
 
-  @OneToMany(() => MemberInstrument, mi => mi.member, { cascade: true, eager: true })
+  @OneToMany(() => MemberInstrument, (mi) => mi.member, {
+    cascade: ['insert', 'update'],
+    orphanedRowAction: 'delete',
+  })
   instruments: MemberInstrument[];
 
   @Column({ name: 'university_id', nullable: true })

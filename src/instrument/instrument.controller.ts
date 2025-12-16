@@ -1,22 +1,11 @@
-import { Controller, Get, Param, Delete } from '@nestjs/common';
+import { Controller } from '@nestjs/common';
 import { InstrumentService } from './instrument.service';
+import { BaseCrudController } from '../base/BaseCrudController';
+import { Instrument } from './instrument.entity';
 
 @Controller('instrument')
-export class InstrumentController {
-  constructor(private readonly instrumentService: InstrumentService) {}
-
-  @Get()
-  findAll() {
-    return this.instrumentService.findAll();
-  }
-
-  @Get(':id')
-  findOne(@Param('id') id: number) {
-    return this.instrumentService.findOne(id);
-  }
-
-  @Delete(':id')
-  remove(@Param('id') id: number) {
-    return this.instrumentService.remove(id);
+export class InstrumentController extends BaseCrudController<Instrument> {
+  constructor(instrumentService: InstrumentService) {
+    super(instrumentService);
   }
 }

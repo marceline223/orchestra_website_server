@@ -59,8 +59,8 @@ export class Member extends BaseEntity {
   @Column({ name: 'photo_src', nullable: true })
   photoSrc: string;
 
-  @Column({ name: 'new' })
-  isNew: boolean;
+  @Column({ name: 'is_candidate' })
+  isCandidate: boolean;
 
   @Column({ name: 'active' })
   isActive: boolean;

@@ -34,4 +34,10 @@ export class MemberInstrument {
    */
   @Column({ nullable: true })
   order: number;
+
+  /**
+   * В наличии ли инструмент
+   */
+  @Column({ name: 'in_stock' })
+  inStock: boolean;
 }

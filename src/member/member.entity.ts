@@ -1,6 +1,9 @@
-import { Column, Entity, OneToMany } from 'typeorm';
+import { Column, Entity, JoinColumn, ManyToOne, OneToMany } from 'typeorm';
 import { BaseEntity } from '../base/BaseEntity';
 import { MemberInstrument } from './member_instrument.entity';
+import { University } from '../university/university.entity';
+
+export type Gender = 'M' | 'F';
 
 @Entity('member')
 export class Member extends BaseEntity {
@@ -13,6 +16,9 @@ export class Member extends BaseEntity {
   @Column({ nullable: true })
   surname: string;
 
+  @Column({ type: 'char', length: 1, nullable: true })
+  gender: Gender;
+
   @Column()
   birthday: Date;
 
@@ -22,8 +28,9 @@ export class Member extends BaseEntity {
   })
   instruments: MemberInstrument[];
 
-  @Column({ name: 'university_id', nullable: true })
-  university: number;
+  @ManyToOne(() => University, (u) => u.members)
+  @JoinColumn({ name: 'university_id' })
+  university: University;
 
   @Column({ nullable: true })
   department: string;
@@ -34,8 +41,8 @@ export class Member extends BaseEntity {
   @Column({ nullable: true })
   year: number;
 
-  @Column({ name: 'degree_id', nullable: true })
-  degree: number;
+  @Column({ nullable: true })
+  degree: string;
 
   @Column({ nullable: true })
   phone: string;
@@ -60,4 +67,10 @@ export class Member extends BaseEntity {
 
   @Column({ name: 'graduated' })
   isGraduated: boolean;
+
+  @Column({ name: 'join_date' })
+  joinDate: Date;
+
+  @Column({ name: 'leave_date' })
+  leaveDate: Date;
 }

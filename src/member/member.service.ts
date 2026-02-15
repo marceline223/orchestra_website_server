@@ -10,7 +10,6 @@ export class MemberService extends BaseCrudService<Member> {
   constructor(
     @InjectRepository(Member)
     memberRepository: Repository<Member>,
-
     @InjectRepository(MemberInstrument)
     private readonly miRepository: Repository<MemberInstrument>,
   ) {
@@ -39,5 +38,9 @@ export class MemberService extends BaseCrudService<Member> {
     await this.miRepository.save(links);
 
     delete data.instruments;
+  }
+
+  protected afterUpdate(entity: Member, data: Partial<Member>): Promise<void> {
+    return Promise.resolve(undefined);
   }
 }

@@ -82,94 +82,76 @@ export abstract class BaseCrudService<T extends BaseEntity> {
     query: FilterQueryDto,
     alias: string,
   ): void {
+    // загрузка связанных сущностей
+    query.relations?.forEach((path: string) => {
+      this.ensureJoinAndSelect(qb, alias, path);
+    });
+
     if (query.filters) {
       for (const [index, f] of query.filters.entries()) {
         const paramName = `${f.key.replace('.', '_')}_${index}`;
 
+        const { alias: fieldAlias, field } = this.ensureJoins(qb, alias, f.key);
+
         switch (f.condition) {
           case 'equals':
           case '=':
-            qb.andWhere(`${alias}.${f.key} = :${paramName}`, {
+            qb.andWhere(`${fieldAlias}.${field} = :${paramName}`, {
               [paramName]: f.value,
             });
             break;
+
           case 'like':
           case '~':
-            qb.andWhere(`${alias}.${f.key} ILIKE :${paramName}`, {
+            qb.andWhere(`${fieldAlias}.${field} ILIKE :${paramName}`, {
               [paramName]: `%${String(f.value)}%`,
             });
             break;
-          case 'in':
-            qb.andWhere(`${alias}.${f.key} IN (:...${paramName})`, {
-              [paramName]: f.value,
-            });
-            break;
-          case 'contains': {
-            const joinAlias = `${f.key.replace('.', '_')}_join_${index}`;
-            const relation = f.key.split('.')[0];
-            const field = f.key.split('.')[1];
 
-            qb.leftJoin(`${alias}.${relation}`, joinAlias);
-            qb.andWhere(`${joinAlias}.${field} = :${paramName}`, {
+          case 'in':
+            qb.andWhere(`${fieldAlias}.${field} IN (:...${paramName})`, {
               [paramName]: f.value,
             });
             break;
-          }
+
           case 'gt':
           case '>':
-            qb.andWhere(`${alias}.${f.key} > :${paramName}`, {
+            qb.andWhere(`${fieldAlias}.${field} > :${paramName}`, {
               [paramName]: f.value,
             });
             break;
+
           case 'gte':
           case '>=':
-            qb.andWhere(`${alias}.${f.key} >= :${paramName}`, {
+            qb.andWhere(`${fieldAlias}.${field} >= :${paramName}`, {
               [paramName]: f.value,
             });
             break;
+
           case 'lt':
           case '<':
-            qb.andWhere(`${alias}.${f.key} < :${paramName}`, {
+            qb.andWhere(`${fieldAlias}.${field} < :${paramName}`, {
               [paramName]: f.value,
             });
             break;
+
           case 'lte':
           case '<=':
-            qb.andWhere(`${alias}.${f.key} <= :${paramName}`, {
+            qb.andWhere(`${fieldAlias}.${field} <= :${paramName}`, {
               [paramName]: f.value,
             });
             break;
+
           case 'isNull':
-            qb.andWhere(`${alias}.${f.key} IS NULL`);
+            qb.andWhere(`${fieldAlias}.${field} IS NULL`);
             break;
+
           case 'isNotNull':
-            qb.andWhere(`${alias}.${f.key} IS NOT NULL`);
+            qb.andWhere(`${fieldAlias}.${field} IS NOT NULL`);
             break;
         }
       }
     }
-    // загрузка связанных сущностей
-    query.relations?.forEach((path: string) => {
-      const parts = path.split('.');
-
-      let currentAlias = alias;
-      let relationPath = '';
-
-      parts.forEach((part, i) => {
-        relationPath = `${currentAlias}.${part}`;
-        const nextAlias = parts.slice(0, i + 1).join('_');
-
-        if (
-          !qb.expressionMap.joinAttributes.find(
-            (j) => j.alias.name === nextAlias,
-          )
-        ) {
-          qb.leftJoinAndSelect(relationPath, nextAlias);
-        }
-
-        currentAlias = nextAlias;
-      });
-    });
 
     // сортировка
     query.sort?.forEach((s: Sorting) => {
@@ -179,6 +161,61 @@ export abstract class BaseCrudService<T extends BaseEntity> {
     // пагинация
     if (query.page && query.limit) {
       qb.skip((query.page - 1) * query.limit).take(query.limit);
+    }
+  }
+
+  private ensureJoins<T extends ObjectLiteral>(
+    qb: SelectQueryBuilder<T>,
+    baseAlias: string,
+    path: string,
+  ): { alias: string; field: string } {
+    const parts = path.split('.');
+
+    if (parts.length === 1) {
+      return { alias: baseAlias, field: parts[0] };
+    }
+
+    let currentAlias = baseAlias;
+
+    for (let i = 0; i < parts.length - 1; i++) {
+      const relation = parts[i];
+      const joinAlias = parts.slice(0, i + 1).join('_');
+
+      if (
+        !qb.expressionMap.joinAttributes.find((j) => j.alias.name === joinAlias)
+      ) {
+        qb.leftJoin(`${currentAlias}.${relation}`, joinAlias);
+      }
+
+      currentAlias = joinAlias;
+    }
+
+    return {
+      alias: currentAlias,
+      field: parts[parts.length - 1],
+    };
+  }
+
+  private ensureJoinAndSelect<T extends ObjectLiteral>(
+    qb: SelectQueryBuilder<T>,
+    baseAlias: string,
+    path: string,
+  ): void {
+    const parts = path.split('.');
+
+    let currentAlias = baseAlias;
+
+    for (let i = 0; i < parts.length; i++) {
+      const relation = parts[i];
+      const joinAlias = parts.slice(0, i + 1).join('_');
+
+      if (
+        !qb.expressionMap.joinAttributes.find((j) => j.alias.name === joinAlias)
+      ) {
+        qb.leftJoinAndSelect(`${currentAlias}.${relation}`, joinAlias);
+      }
+
+      currentAlias = joinAlias;
     }
   }
 

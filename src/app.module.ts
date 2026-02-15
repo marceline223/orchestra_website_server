@@ -9,6 +9,8 @@ import { Member } from './member/member.entity';
 import { MemberInstrument } from './member/member_instrument.entity';
 import { NewsModule } from './news/news.module';
 import { News } from './news/news.entity';
+import { UniversityModule } from './university/university.module';
+import { University } from './university/university.entity';
 
 @Module({
   imports: [
@@ -19,11 +21,12 @@ import { News } from './news/news.entity';
       username: 'postgres',
       password: '2203',
       database: 'polytech_orchestra',
-      entities: [Instrument, Member, MemberInstrument, News],
+      entities: [Instrument, Member, MemberInstrument, News, University],
     }),
     InstrumentModule,
     MemberModule,
     NewsModule,
+    UniversityModule,
   ],
   controllers: [AppController],
   providers: [AppService],

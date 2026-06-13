@@ -9,7 +9,7 @@ import { MemberInstrument } from './member_instrument.entity';
 export class MemberService extends BaseCrudService<Member> {
   constructor(
     @InjectRepository(Member)
-    memberRepository: Repository<Member>,
+    private readonly memberRepository: Repository<Member>,
     @InjectRepository(MemberInstrument)
     private readonly miRepository: Repository<MemberInstrument>,
   ) {
@@ -40,7 +40,7 @@ export class MemberService extends BaseCrudService<Member> {
     delete data.instruments;
   }
 
-  protected afterUpdate(entity: Member, data: Partial<Member>): Promise<void> {
-    return Promise.resolve(undefined);
+  async updateImage(id: number, photoSrc: string) {
+    await this.memberRepository.update(id, { photoSrc });
   }
 }
